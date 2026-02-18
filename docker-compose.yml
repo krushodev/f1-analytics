@@ -1,0 +1,31 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: f1_postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_INITDB_ARGS: '--timezone=UTC'
+      TZ: UTC
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    entrypoint:
+      - bash
+      - -c
+      - |
+        ln -sf /usr/share/zoneinfo/America/Argentina/Buenos_Aires /usr/share/zoneinfo/America/Buenos_Aires
+        exec docker-entrypoint.sh postgres
+    volumes:
+      - f1_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-f1admin} -d ${POSTGRES_DB:-f1_warehouse}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  f1_pgdata:
+    driver: local
